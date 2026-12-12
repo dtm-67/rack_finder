@@ -1,3 +1,5 @@
+import '../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../inventory.dart';
@@ -68,6 +70,7 @@ class _PartFormState extends State<PartForm> {
           .showSnackBar(SnackBar(content: Text(message)));
 
   Future<void> _save() async {
+    final l = AppLocalizations.of(context);
     if (_saving || !_form.currentState!.validate()) return;
     final stock = [
       for (final l in _locations)
@@ -75,11 +78,11 @@ class _PartFormState extends State<PartForm> {
     ];
     // A part with no location would be missing from the CSV backup.
     if (stock.isEmpty) {
-      _say('Add at least one location. The quantity can be 0.');
+      _say(l.needLocation);
       return;
     }
     if ({for (final s in stock) s.code}.length != stock.length) {
-      _say('The same rack and row is listed twice.');
+      _say(l.sameTwice);
       return;
     }
     setState(() => _saving = true);
@@ -99,13 +102,14 @@ class _PartFormState extends State<PartForm> {
     } on DuplicatePartNumber {
       if (!mounted) return;
       setState(() => _saving = false);
-      _say('Another part already has this part number.');
+      _say(l.duplicate);
     }
   }
 
   Future<void> _delete() async {
     final part = widget.part!;
-    if (!await confirm(context, 'Delete part?', part.name)) return;
+    final title = AppLocalizations.of(context).deletePartAsk;
+    if (!await confirm(context, title, part.name)) return;
     await widget.inventory.delete(part.id!);
     if (mounted) Navigator.pop(context);
   }
@@ -149,20 +153,21 @@ class _PartFormState extends State<PartForm> {
         for (final o in options) DropdownMenuItem(value: o, child: Text('$o')),
       ],
       onChanged: set,
-      validator: (v) => v == null ? 'Pick one' : null,
+      validator: (v) => v == null ? AppLocalizations.of(context).pickOne : null,
     ),
   );
 
   @override
   Widget build(BuildContext context) {
-    String? required(String v) => v.isEmpty ? 'Required' : null;
+    final t = AppLocalizations.of(context);
+    String? required(String v) => v.isEmpty ? t.required : null;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.part == null ? 'Add part' : 'Edit part'),
+        title: Text(widget.part == null ? t.addPart : t.editPart),
         actions: [
           if (widget.part != null)
             IconButton(
-              tooltip: 'Delete part',
+              tooltip: t.deletePart,
               onPressed: _delete,
               icon: const Icon(Icons.delete_outline),
             ),
@@ -175,23 +180,19 @@ class _PartFormState extends State<PartForm> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _field(_partNo, 'Part number', check: required),
-              _field(_name, 'Name', check: required),
-              _field(_brand, 'Brand (optional)'),
-              _field(
-                _models,
-                'Truck models (optional)',
-                hint: 'Separate with commas',
-              ),
+              _field(_partNo, t.partNumber, check: required),
+              _field(_name, t.name, check: required),
+              _field(_brand, t.brandOptional),
+              _field(_models, t.modelsOptional, hint: t.commas),
               _field(
                 _price,
-                'Price in ₹ (optional)',
+                t.priceOptional,
                 keyboard: const TextInputType.numberWithOptions(decimal: true),
                 check: (v) => v.isEmpty || (double.tryParse(v) ?? -1) >= 0
                     ? null
-                    : 'Enter a number',
+                    : t.enterNumber,
               ),
-              Text('Locations', style: Theme.of(context).textTheme.titleMedium),
+              Text(t.locations, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               for (final l in _locations)
                 Row(
@@ -200,7 +201,7 @@ class _PartFormState extends State<PartForm> {
                   children: [
                     Expanded(
                       child: _pick<int>(
-                        'Rack',
+                        t.rack,
                         l.rack,
                         // Keep an older, out of range value visible.
                         {
@@ -212,7 +213,7 @@ class _PartFormState extends State<PartForm> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: _pick<String>('Row', l.level, {
+                      child: _pick<String>(t.row, l.level, {
                         ...RackCode.levels,
                         ?l.level,
                       }, (v) => l.level = v),
@@ -221,16 +222,15 @@ class _PartFormState extends State<PartForm> {
                     Expanded(
                       child: _field(
                         l.qty,
-                        'Qty',
+                        t.qtyField,
                         padding: _narrow,
                         keyboard: TextInputType.number,
-                        check: (v) => (int.tryParse(v) ?? -1) >= 0
-                            ? null
-                            : 'Whole number',
+                        check: (v) =>
+                            (int.tryParse(v) ?? -1) >= 0 ? null : t.wholeNumber,
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Remove location',
+                      tooltip: t.removeLocation,
                       onPressed: () => setState(() {
                         _locations.remove(l);
                         _removed.add(l);
@@ -242,10 +242,10 @@ class _PartFormState extends State<PartForm> {
               TextButton.icon(
                 onPressed: () => setState(() => _locations.add(_Location())),
                 icon: const Icon(Icons.add),
-                label: const Text('Add location'),
+                label: Text(t.addLocation),
               ),
               const SizedBox(height: 8),
-              FilledButton(onPressed: _save, child: const Text('Save')),
+              FilledButton(onPressed: _save, child: Text(t.save)),
             ],
           ),
         ),

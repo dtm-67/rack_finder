@@ -23,7 +23,20 @@ class CsvResult {
   const CsvResult(this.rows, this.errors);
 
   final List<CsvRow> rows;
-  final List<String> errors;
+  final List<CsvError> errors;
+}
+
+enum CsvProblem { names, qty, rack, price }
+
+/// A row that was skipped. The screen words it in the chosen language.
+class CsvError {
+  const CsvError(this.line, this.problem, [this.value = '']);
+
+  final int line;
+  final CsvProblem problem;
+
+  /// The text that could not be read.
+  final String value;
 }
 
 /// Splits CSV (or tab separated text pasted from a spreadsheet) into records,
@@ -75,13 +88,14 @@ List<List<String>> splitCsv(String text) {
 CsvResult parseStockCsv(String text) {
   final records = splitCsv(text.replaceFirst('﻿', ''));
   final rows = <CsvRow>[];
-  final errors = <String>[];
+  final errors = <CsvError>[];
 
   for (var i = 0; i < records.length; i++) {
     final r = records[i];
     if (i == 0 && r.first.toLowerCase() == 'part_no') continue;
     String at(int n) => n < r.length ? r[n] : '';
-    void fail(String why) => errors.add('Row ${i + 1}: $why');
+    void fail(CsvProblem why, [String value = '']) =>
+        errors.add(CsvError(i + 1, why, value));
 
     final qty = int.tryParse(at(2));
     final code = RackCode.tryParse(at(3));
@@ -89,13 +103,13 @@ CsvResult parseStockCsv(String text) {
     final price = double.tryParse(priceText);
 
     if (at(0).isEmpty || at(1).isEmpty) {
-      fail('part number and name are required');
+      fail(CsvProblem.names);
     } else if (qty == null || qty < 0) {
-      fail('quantity "${at(2)}" is not a whole number');
+      fail(CsvProblem.qty, at(2));
     } else if (code == null) {
-      fail('rack "${at(3)}" should be ${RackCode.rule}');
+      fail(CsvProblem.rack, at(3));
     } else if (priceText.isNotEmpty && (price == null || price < 0)) {
-      fail('price "${at(6)}" is not a number');
+      fail(CsvProblem.price, at(6));
     } else {
       rows.add(
         CsvRow(

@@ -1,3 +1,5 @@
+import '../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../inventory.dart';
@@ -21,6 +23,7 @@ class _PartsScreenState extends State<PartsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final found = widget.inventory.parts
         .where((p) => p.matches(_query))
         .toList();
@@ -28,25 +31,25 @@ class _PartsScreenState extends State<PartsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => openPartForm(context, widget.inventory),
         icon: const Icon(Icons.add),
-        label: const Text('Add part'),
+        label: Text(l.addPart),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ScreenTitle('Parts', plural(found.length, 'part')),
+          ScreenTitle(l.navParts, l.partCount(found.length)),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: TextField(
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Name, part no, truck or rack',
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: l.searchHint,
               ),
               onChanged: (v) => setState(() => _query = v),
             ),
           ),
           Expanded(
             child: found.isEmpty
-                ? const Center(child: Text('No parts found'))
+                ? Center(child: Text(l.noParts))
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
                     itemCount: found.length,
@@ -128,7 +131,10 @@ class PartTile extends StatelessWidget {
                   '$qty',
                   style: text.titleLarge?.copyWith(fontFeatures: tabular),
                 ),
-                Text('qty', style: text.bodySmall?.copyWith(color: muted)),
+                Text(
+                  AppLocalizations.of(context).qty,
+                  style: text.bodySmall?.copyWith(color: muted),
+                ),
               ],
             ),
           ],

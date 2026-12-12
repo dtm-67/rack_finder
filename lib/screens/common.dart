@@ -1,9 +1,9 @@
+import '../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../theme.dart';
-
-String plural(int n, String word) => '$n ${n == 1 ? word : '${word}s'}';
 
 class ScreenTitle extends StatelessWidget {
   const ScreenTitle(this.title, this.subtitle, {super.key});
@@ -89,8 +89,9 @@ Future<bool> confirm(
   BuildContext context,
   String title,
   String message, {
-  String action = 'Delete',
+  String? action,
 }) async {
+  final l = AppLocalizations.of(context);
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -99,14 +100,14 @@ Future<bool> confirm(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+          child: Text(l.cancel),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, true),
           style: TextButton.styleFrom(
             foregroundColor: Theme.of(context).colorScheme.error,
           ),
-          child: Text(action),
+          child: Text(action ?? l.delete),
         ),
       ],
     ),

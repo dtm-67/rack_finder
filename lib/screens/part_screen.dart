@@ -1,3 +1,5 @@
+import '../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -37,14 +39,14 @@ class PartScreen extends StatelessWidget {
       context: context,
       builder: (_) => _CountDialog(line, out: out),
     );
-    if (count == null) return;
+    if (count == null || !context.mounted) return;
+    final l = AppLocalizations.of(context);
     try {
       await inventory.move(id, line.code, out ? -count : count);
     } on NotEnoughStock catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Only ${e.available} on this shelf')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.onlyOnShelf(e.available))));
     }
   }
 
@@ -54,6 +56,7 @@ class PartScreen extends StatelessWidget {
     builder: (context, _) {
       final part = _part;
       if (part == null) return const Scaffold();
+      final l = AppLocalizations.of(context);
       final theme = Theme.of(context);
       final text = theme.textTheme;
       final muted = text.bodyMedium?.copyWith(
@@ -62,10 +65,10 @@ class PartScreen extends StatelessWidget {
       final history = inventory.history(id);
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Part'),
+          title: Text(l.part),
           actions: [
             IconButton(
-              tooltip: 'Edit part',
+              tooltip: l.editPart,
               onPressed: () => _edit(context, part),
               icon: const Icon(Icons.edit_outlined),
             ),
@@ -87,8 +90,7 @@ class PartScreen extends StatelessWidget {
               ].join('  ·  '),
               style: muted,
             ),
-            if (part.models.isNotEmpty)
-              Text('Fits ${part.models}', style: muted),
+            if (part.models.isNotEmpty) Text(l.fits(part.models), style: muted),
             const SizedBox(height: 16),
             Panel([
               for (final line in part.stock)
@@ -110,22 +112,22 @@ class PartScreen extends StatelessWidget {
                         onPressed: line.qty == 0
                             ? null
                             : () => _move(context, line, out: true),
-                        child: const Text('Out'),
+                        child: Text(l.out),
                       ),
                       const SizedBox(width: 8),
                       FilledButton(
                         onPressed: () => _move(context, line, out: false),
-                        child: const Text('In'),
+                        child: Text(l.in_),
                       ),
                     ],
                   ),
                 ),
             ]),
             const SizedBox(height: 24),
-            Text('History', style: text.titleMedium),
+            Text(l.history, style: text.titleMedium),
             const SizedBox(height: 8),
             if (history.isEmpty)
-              Text('No changes yet', style: muted)
+              Text(l.noChanges, style: muted)
             else
               Panel([for (final m in history) _Entry(m)]),
           ],
@@ -142,15 +144,21 @@ class _Entry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final change = movement.change;
     return ListTile(
       leading: BinLabel(movement.code),
       title: Text(switch (movement.reason) {
-        MoveReason.stockIn => 'Stock in',
-        MoveReason.stockOut => 'Stock out',
-        MoveReason.adjust => 'Corrected',
+        MoveReason.stockIn => l.stockIn,
+        MoveReason.stockOut => l.stockOut,
+        MoveReason.adjust => l.corrected,
       }),
-      subtitle: Text(formatWhen(movement.at)),
+      subtitle: Text(
+        formatWhen(
+          movement.at,
+          hindi: Localizations.localeOf(context).languageCode == 'hi',
+        ),
+      ),
       trailing: Text(
         change > 0 ? '+$change' : '−${-change}',
         style: Theme.of(context).textTheme.titleMedium
@@ -191,64 +199,69 @@ class _CountDialogState extends State<_CountDialog> {
   }
 
   void _done() {
+    final l = AppLocalizations.of(context);
     final count = int.tryParse(_text.text) ?? 0;
     if (count < 1) {
-      setState(() => _error = 'Enter 1 or more');
+      setState(() => _error = l.enterOne);
     } else if (widget.out && count > widget.line.qty) {
-      setState(() => _error = 'Only ${widget.line.qty} on this shelf');
+      setState(() => _error = l.onlyOnShelf(widget.line.qty));
     } else {
       Navigator.pop(context, count);
     }
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text('${widget.out ? 'Take out of' : 'Add to'} ${widget.line.code}'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('${widget.line.qty} on the shelf now'),
-        const SizedBox(height: 16),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            IconButton(
-              tooltip: 'One less',
-              onPressed: () => _step(-1),
-              icon: const Icon(Icons.remove),
-            ),
-            Expanded(
-              child: TextField(
-                controller: _text,
-                textAlign: TextAlign.center,
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(6),
-                ],
-                decoration: InputDecoration(errorText: _error),
-                onSubmitted: (_) => _done(),
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final code = '${widget.line.code}';
+    return AlertDialog(
+      title: Text(widget.out ? l.takeOutOf(code) : l.addTo(code)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l.onShelfNow(widget.line.qty)),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconButton(
+                tooltip: l.oneLess,
+                onPressed: () => _step(-1),
+                icon: const Icon(Icons.remove),
               ),
-            ),
-            IconButton(
-              tooltip: 'One more',
-              onPressed: () => _step(1),
-              icon: const Icon(Icons.add),
-            ),
-          ],
+              Expanded(
+                child: TextField(
+                  controller: _text,
+                  textAlign: TextAlign.center,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(6),
+                  ],
+                  decoration: InputDecoration(errorText: _error),
+                  onSubmitted: (_) => _done(),
+                ),
+              ),
+              IconButton(
+                tooltip: l.oneMore,
+                onPressed: () => _step(1),
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          onPressed: _done,
+          child: Text(widget.out ? l.takeOut : l.add),
         ),
       ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: _done,
-        child: Text(widget.out ? 'Take out' : 'Add'),
-      ),
-    ],
-  );
+    );
+  }
 }

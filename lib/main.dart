@@ -1,3 +1,6 @@
+import 'language.dart';
+import 'l10n/app_localizations.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
@@ -14,6 +17,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // No web worker: some browsers cannot run SQLite in one, and the data is small.
   if (kIsWeb) databaseFactory = databaseFactoryFfiWebNoWebWorker;
+  await loadLanguage();
   // Only the web demo starts with sample data. A phone starts empty.
   try {
     runApp(RackFinderApp(inventory: await Inventory.open(seed: kIsWeb)));
@@ -42,8 +46,18 @@ class RackFinderApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder(
+      valueListenable: appLocale,
+      builder: (context, locale, _) => _app(locale),
+    );
+  }
+
+  Widget _app(Locale? locale) {
     return MaterialApp(
       title: 'Rack Finder',
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       debugShowCheckedModeBanner: false,
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),
@@ -77,6 +91,7 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final inventory = widget.inventory;
+    final l = AppLocalizations.of(context);
     return ListenableBuilder(
       listenable: inventory,
       builder: (context, _) => Scaffold(
@@ -94,17 +109,23 @@ class _ShellState extends State<Shell> {
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
           onDestinationSelected: (i) => setState(() => _tab = i),
-          destinations: const [
+          destinations: [
             NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              label: 'Home',
+              icon: const Icon(Icons.home_outlined),
+              label: l.navHome,
             ),
             NavigationDestination(
-              icon: Icon(Icons.build_outlined),
-              label: 'Parts',
+              icon: const Icon(Icons.build_outlined),
+              label: l.navParts,
             ),
-            NavigationDestination(icon: Icon(Icons.shelves), label: 'Racks'),
-            NavigationDestination(icon: Icon(Icons.swap_vert), label: 'Data'),
+            NavigationDestination(
+              icon: const Icon(Icons.shelves),
+              label: l.navRacks,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.swap_vert),
+              label: l.navData,
+            ),
           ],
         ),
       ),

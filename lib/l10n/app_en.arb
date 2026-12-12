@@ -1,0 +1,269 @@
+{
+  "@@locale": "en",
+  "language": "Language",
+  "navHome": "Home",
+  "navParts": "Parts",
+  "navRacks": "Racks",
+  "navData": "Data",
+  "tagline": "Spare parts, and where they are kept",
+  "stockValue": "Stock value",
+  "unpriced": "Leaves out {count, plural, =1{1 part} other{{count} parts}} with no price",
+  "@unpriced": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statParts": "Parts",
+  "statPieces": "Pieces",
+  "statRacks": "Racks used",
+  "ofTotal": "{used} of {total}",
+  "@ofTotal": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "addAPart": "Add a part",
+  "findAPart": "Find a part",
+  "browseRacks": "Browse racks",
+  "addPart": "Add part",
+  "editPart": "Edit part",
+  "deletePart": "Delete part",
+  "partCount": "{count, plural, =1{1 part} other{{count} parts}}",
+  "@partCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rowCount": "Imported {count, plural, =1{1 row} other{{count} rows}}",
+  "@rowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchHint": "Name, part no, truck or rack",
+  "noParts": "No parts found",
+  "qty": "qty",
+  "qtyField": "Qty",
+  "part": "Part",
+  "fits": "Fits {models}",
+  "@fits": {
+    "placeholders": {
+      "models": {
+        "type": "String"
+      }
+    }
+  },
+  "out": "Out",
+  "in_": "In",
+  "history": "History",
+  "noChanges": "No changes yet",
+  "stockIn": "Stock in",
+  "stockOut": "Stock out",
+  "corrected": "Corrected",
+  "onlyOnShelf": "Only {count} on this shelf",
+  "@onlyOnShelf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "enterOne": "Enter 1 or more",
+  "takeOutOf": "Take out of {code}",
+  "@takeOutOf": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "addTo": "Add to {code}",
+  "@addTo": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "onShelfNow": "{count} on the shelf now",
+  "@onShelfNow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "oneLess": "One less",
+  "oneMore": "One more",
+  "cancel": "Cancel",
+  "takeOut": "Take out",
+  "add": "Add",
+  "delete": "Delete",
+  "replace": "Replace",
+  "save": "Save",
+  "racksHelp": "Rows A to G, top to bottom. Filled rows have stock",
+  "rackEmpty": "Rack {rack}, empty",
+  "@rackEmpty": {
+    "placeholders": {
+      "rack": {
+        "type": "int"
+      }
+    }
+  },
+  "rackFilled": "Rack {rack}, stock in {rows}",
+  "@rackFilled": {
+    "placeholders": {
+      "rack": {
+        "type": "int"
+      },
+      "rows": {
+        "type": "String"
+      }
+    }
+  },
+  "rackTitle": "Rack {rack}",
+  "@rackTitle": {
+    "placeholders": {
+      "rack": {
+        "type": "int"
+      }
+    }
+  },
+  "empty": "Empty",
+  "partNumber": "Part number",
+  "name": "Name",
+  "brandOptional": "Brand (optional)",
+  "modelsOptional": "Truck models (optional)",
+  "commas": "Separate with commas",
+  "priceOptional": "Price in ₹ (optional)",
+  "enterNumber": "Enter a number",
+  "required": "Required",
+  "pickOne": "Pick one",
+  "wholeNumber": "Whole number",
+  "locations": "Locations",
+  "rack": "Rack",
+  "row": "Row",
+  "addLocation": "Add location",
+  "removeLocation": "Remove location",
+  "needLocation": "Add at least one location. The quantity can be 0.",
+  "sameTwice": "The same rack and row is listed twice.",
+  "duplicate": "Another part already has this part number.",
+  "deletePartAsk": "Delete part?",
+  "dataHelp": "Import, back up or clear your stock",
+  "pasteHelp": "Paste rows from a spreadsheet, in this order",
+  "csvHelp": "The last three are optional. Racks go from 1 to {racks}, rows A to G, like 14B.",
+  "@csvHelp": {
+    "placeholders": {
+      "racks": {
+        "type": "int"
+      }
+    }
+  },
+  "pasteHere": "Paste here",
+  "import_": "Import",
+  "backup": "Backup",
+  "backupHelp": "A backup file holds your stock and its history. Keep a copy somewhere other than this phone.",
+  "saveBackup": "Save backup file",
+  "restore": "Restore from file",
+  "copyCsv": "Copy as spreadsheet (CSV)",
+  "loadSample": "Load sample data",
+  "deleteAll": "Delete all stock",
+  "copied": "Stock copied. Paste it somewhere safe.",
+  "backupSaved": "Backup saved",
+  "saveFailed": "Could not save the backup. {error}",
+  "@saveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "notBackup": "That file is not a Rack Finder backup.",
+  "openFailed": "Could not open the file. {error}",
+  "@openFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceAsk": "Replace your stock?",
+  "replaceMessage": "The backup has {backup}. It replaces the {current} on this device and their history.",
+  "@replaceMessage": {
+    "placeholders": {
+      "backup": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "restored": "Restored {count, plural, =1{1 part} other{{count} parts}}",
+  "@restored": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "damaged": "That backup is damaged. Nothing was changed.",
+  "deleteAllAsk": "Delete all stock?",
+  "deleteAllMessage": "This removes every part from this device. It cannot be undone.",
+  "allDeleted": "All stock deleted.",
+  "errorNames": "Row {line}: part number and name are required",
+  "@errorNames": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "errorQty": "Row {line}: quantity \"{value}\" is not a whole number",
+  "@errorQty": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "errorRack": "Row {line}: rack \"{value}\" should be a rack from 1 to {racks} and a row from A to G, like 14B",
+  "@errorRack": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      },
+      "racks": {
+        "type": "int"
+      }
+    }
+  },
+  "errorPrice": "Row {line}: price \"{value}\" is not a number",
+  "@errorPrice": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  }
+}

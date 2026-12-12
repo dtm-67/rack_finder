@@ -1,3 +1,5 @@
+import '../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../inventory.dart';
@@ -30,9 +32,9 @@ class RacksScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const ScreenTitle(
-          'Racks',
-          'Rows A to G, top to bottom. Filled rows have stock',
+        ScreenTitle(
+          AppLocalizations.of(context).navRacks,
+          AppLocalizations.of(context).racksHelp,
         ),
         Expanded(
           child: GridView.builder(
@@ -62,12 +64,13 @@ class _RackTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
       label: used.isEmpty
-          ? 'Rack $rack, empty'
-          : 'Rack $rack, stock in ${(used.toList()..sort()).join(', ')}',
+          ? l.rackEmpty(rack)
+          : l.rackFilled(rack, (used.toList()..sort()).join(', ')),
       excludeSemantics: true,
       child: Card(
         child: InkWell(
@@ -126,7 +129,7 @@ class RackScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Rack $rack')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).rackTitle(rack))),
       body: ListenableBuilder(
         listenable: inventory,
         builder: (context, _) {
@@ -177,7 +180,10 @@ class _Shelf extends StatelessWidget {
             child: parts.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.fromLTRB(16, 26, 16, 0),
-                    child: Text('Empty', style: TextStyle(color: muted)),
+                    child: Text(
+                      AppLocalizations.of(context).empty,
+                      style: TextStyle(color: muted),
+                    ),
                   )
                 : Column(
                     children: [

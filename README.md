@@ -9,6 +9,7 @@ An offline stock app for a truck spare parts store, built with Flutter.
 - Stock in and out, with a history of every change to a part
 - Backup file with stock and history, and restore from it
 - CSV import and export
+- English and Hindi, following the phone or picked in the app
 - Data stored on the device in SQLite (IndexedDB in the browser)
 
 All data in this repository is made up for demonstration.

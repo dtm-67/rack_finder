@@ -1,3 +1,5 @@
+import '../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../inventory.dart';
@@ -14,6 +16,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final muted = theme.colorScheme.onSurfaceVariant;
@@ -36,10 +39,7 @@ class HomeScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        const ScreenTitle(
-          'Rack Finder',
-          'Spare parts, and where they are kept',
-        ),
+        ScreenTitle('Rack Finder', l.tagline),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Column(
@@ -52,7 +52,7 @@ class HomeScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Stock value',
+                        l.stockValue,
                         style: text.bodyMedium?.copyWith(color: muted),
                       ),
                       const SizedBox(height: 4),
@@ -67,7 +67,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                       if (unpriced > 0)
                         Text(
-                          'Leaves out ${plural(unpriced, 'part')} with no price',
+                          l.unpriced(unpriced),
                           style: text.bodySmall?.copyWith(color: muted),
                         ),
                     ],
@@ -80,11 +80,11 @@ class HomeScreen extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      _Stat('Parts', '${parts.length}'),
-                      _Stat('Pieces', '$qty'),
+                      _Stat(l.statParts, '${parts.length}'),
+                      _Stat(l.statPieces, '$qty'),
                       _Stat(
-                        'Racks used',
-                        '${racks.length} of ${RackCode.rackCount}',
+                        l.statRacks,
+                        l.ofTotal(racks.length, RackCode.rackCount),
                       ),
                     ],
                   ),
@@ -94,12 +94,12 @@ class HomeScreen extends StatelessWidget {
               FilledButton.icon(
                 onPressed: () => openPartForm(context, inventory),
                 icon: const Icon(Icons.add),
-                label: const Text('Add a part'),
+                label: Text(l.addAPart),
               ),
               const SizedBox(height: 16),
               Panel([
-                row(Icons.search, 'Find a part', () => openTab(1)),
-                row(Icons.shelves, 'Browse racks', () => openTab(2)),
+                row(Icons.search, l.findAPart, () => openTab(1)),
+                row(Icons.shelves, l.browseRacks, () => openTab(2)),
               ]),
             ],
           ),

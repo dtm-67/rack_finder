@@ -8,10 +8,6 @@ class RackCode implements Comparable<RackCode> {
   /// The rows on every rack, top to bottom.
   static const levels = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
-  /// What to tell someone who typed a code that does not exist.
-  static const rule =
-      'a rack from 1 to $rackCount and a row from A to G, like 14B';
-
   final int rack;
   final String level;
 
@@ -118,11 +114,16 @@ String formatRupees(double value) {
 }
 
 /// For example 12 Dec 2026, 6:05 pm.
-String formatWhen(DateTime t) {
-  const months = [
+String formatWhen(DateTime t, {bool hindi = false}) {
+  const english = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
+  const devanagari = [
+    'जन', 'फ़र', 'मार्च', 'अप्रैल', 'मई', 'जून', //
+    'जुलाई', 'अग', 'सित', 'अक्तू', 'नव', 'दिस',
+  ];
+  final months = hindi ? devanagari : english;
   final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
   final minute = t.minute.toString().padLeft(2, '0');
   final half = t.hour < 12 ? 'am' : 'pm';

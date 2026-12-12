@@ -1,3 +1,6 @@
+import '../l10n/app_localizations.dart';
+import '../language.dart';
+
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
@@ -32,24 +35,32 @@ class _DataScreenState extends State<DataScreen> {
   }
 
   Future<void> _import() async {
+    final l = AppLocalizations.of(context);
     final result = parseStockCsv(_text.text);
     await widget.inventory.importRows(result.rows);
     if (!mounted) return;
     if (result.errors.isEmpty && result.rows.isNotEmpty) _text.clear();
     setState(
       () => _report = [
-        'Imported ${plural(result.rows.length, 'row')}',
-        ...result.errors,
+        l.rowCount(result.rows.length),
+        for (final e in result.errors)
+          switch (e.problem) {
+            CsvProblem.names => l.errorNames(e.line),
+            CsvProblem.qty => l.errorQty(e.line, e.value),
+            CsvProblem.rack => l.errorRack(e.line, e.value, RackCode.rackCount),
+            CsvProblem.price => l.errorPrice(e.line, e.value),
+          },
       ].join('\n'),
     );
   }
 
   Future<void> _copy() async {
+    final l = AppLocalizations.of(context);
     await Clipboard.setData(
       ClipboardData(text: toStockCsv(widget.inventory.parts)),
     );
     if (mounted) {
-      setState(() => _report = 'Stock copied. Paste it somewhere safe.');
+      setState(() => _report = l.copied);
     }
   }
 
@@ -58,6 +69,7 @@ class _DataScreenState extends State<DataScreen> {
   }
 
   Future<void> _saveFile() async {
+    final l = AppLocalizations.of(context);
     final today = DateTime.now().toIso8601String().substring(0, 10);
     try {
       final saved = await FilePicker.saveFile(
@@ -66,58 +78,56 @@ class _DataScreenState extends State<DataScreen> {
         mimeType: 'application/json',
       );
       // A browser downloads the file and reports no location.
-      if (saved != null || kIsWeb) _show('Backup saved');
+      if (saved != null || kIsWeb) _show(l.backupSaved);
     } catch (error) {
-      _show('Could not save the backup. $error');
+      _show(l.saveFailed('$error'));
     }
   }
 
   Future<void> _restore() async {
+    final l = AppLocalizations.of(context);
     final Backup backup;
     try {
       final file = await FilePicker.pickFile();
       if (file == null) return;
       backup = decodeBackup(utf8.decode(await file.readAsBytes()));
     } on BadBackup {
-      return _show('That file is not a Rack Finder backup.');
+      return _show(l.notBackup);
     } catch (error) {
-      return _show('Could not open the file. $error');
+      return _show(l.openFailed('$error'));
     }
     if (!mounted) return;
-    final count = plural(backup.parts.length, 'part');
+    final count = backup.parts.length;
     final now = widget.inventory.parts.length;
     if (now > 0 &&
         !await confirm(
           context,
-          'Replace your stock?',
-          'The backup has $count. It replaces the '
-              '${plural(now, 'part')} on this device and their history.',
-          action: 'Replace',
+          l.replaceAsk,
+          l.replaceMessage(l.partCount(count), l.partCount(now)),
+          action: l.replace,
         )) {
       return;
     }
     try {
       await widget.inventory.restore(backup);
-      _show('Restored $count');
+      _show(l.restored(count));
     } on BadBackup {
-      _show('That backup is damaged. Nothing was changed.');
+      _show(l.damaged);
     }
   }
 
   Future<void> _deleteAll() async {
-    if (!await confirm(
-      context,
-      'Delete all stock?',
-      'This removes every part from this device. It cannot be undone.',
-    )) {
+    final l = AppLocalizations.of(context);
+    if (!await confirm(context, l.deleteAllAsk, l.deleteAllMessage)) {
       return;
     }
     await widget.inventory.deleteAll();
-    if (mounted) setState(() => _report = 'All stock deleted.');
+    if (mounted) setState(() => _report = l.allDeleted);
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final empty = widget.inventory.parts.isEmpty;
     final muted = theme.textTheme.bodyMedium?.copyWith(
@@ -126,7 +136,23 @@ class _DataScreenState extends State<DataScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        const ScreenTitle('Data', 'Import, back up or clear your stock'),
+        ScreenTitle(l.navData, l.dataHelp),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: SegmentedButton<String>(
+            // Each language is named in itself, so it can always be found.
+            segments: const [
+              ButtonSegment(value: 'en', label: Text('English')),
+              ButtonSegment(value: 'hi', label: Text('हिन्दी')),
+            ],
+            selected: {Localizations.localeOf(context).languageCode},
+            onSelectionChanged: (picked) {
+              // A message in the old language would look out of place.
+              setState(() => _report = '');
+              setLanguage(picked.single);
+            },
+          ),
+        ),
         if (_report.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -142,52 +168,41 @@ class _DataScreenState extends State<DataScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Paste rows from a spreadsheet, in this order',
-                style: muted,
-              ),
+              Text(l.pasteHelp, style: muted),
               const SizedBox(height: 4),
               const Text(csvHeader, style: TextStyle(fontFamily: 'monospace')),
               const SizedBox(height: 4),
-              Text(
-                'The last three are optional. Racks go from 1 to '
-                '${RackCode.rackCount}, rows A to G, like 14B.',
-                style: muted,
-              ),
+              Text(l.csvHelp(RackCode.rackCount), style: muted),
               const SizedBox(height: 12),
               TextField(
                 controller: _text,
                 minLines: 5,
                 maxLines: 10,
-                decoration: const InputDecoration(hintText: 'Paste here'),
+                decoration: InputDecoration(hintText: l.pasteHere),
               ),
               const SizedBox(height: 12),
-              FilledButton(onPressed: _import, child: const Text('Import')),
+              FilledButton(onPressed: _import, child: Text(l.import_)),
               const SizedBox(height: 24),
-              Text('Backup', style: theme.textTheme.titleMedium),
+              Text(l.backup, style: theme.textTheme.titleMedium),
               const SizedBox(height: 4),
-              Text(
-                'A backup file holds your stock and its history. Keep a copy '
-                'somewhere other than this phone.',
-                style: muted,
-              ),
+              Text(l.backupHelp, style: muted),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: empty ? null : _saveFile,
                 icon: const Icon(Icons.save_alt),
-                label: const Text('Save backup file'),
+                label: Text(l.saveBackup),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: _restore,
                 icon: const Icon(Icons.restore),
-                label: const Text('Restore from file'),
+                label: Text(l.restore),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: empty ? null : _copy,
                 icon: const Icon(Icons.copy_outlined),
-                label: const Text('Copy as spreadsheet (CSV)'),
+                label: Text(l.copyCsv),
               ),
               const SizedBox(height: 8),
               if (empty)
@@ -196,7 +211,7 @@ class _DataScreenState extends State<DataScreen> {
                     parseStockCsv(sampleCsv).rows,
                   ),
                   icon: const Icon(Icons.science_outlined),
-                  label: const Text('Load sample data'),
+                  label: Text(l.loadSample),
                 )
               else
                 TextButton.icon(
@@ -205,7 +220,7 @@ class _DataScreenState extends State<DataScreen> {
                     foregroundColor: theme.colorScheme.error,
                   ),
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('Delete all stock'),
+                  label: Text(l.deleteAll),
                 ),
             ],
           ),
