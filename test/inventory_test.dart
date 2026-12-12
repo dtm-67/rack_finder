@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rack_finder/backup.dart';
 import 'package:rack_finder/csv.dart';
 import 'package:rack_finder/inventory.dart';
 import 'package:rack_finder/models.dart';
@@ -205,5 +206,36 @@ void main() {
     await upgraded.move(1, shelf, -1);
     expect(upgraded.parts.single.totalQty, 5);
     expect(upgraded.history(1).single.change, -1);
+  });
+
+  test('a backup file restores stock and history', () async {
+    await inventory.save(part);
+    await inventory.move(inventory.parts.single.id!, shelf, -1);
+    final text = encodeBackup(inventory.backup());
+    final before = inventory.history(inventory.parts.single.id!);
+
+    await inventory.deleteAll();
+    await inventory.save(const Part(partNo: 'OTHER', name: 'Replaced'));
+    await inventory.restore(decodeBackup(text));
+
+    final restored = inventory.parts.single;
+    expect(restored.partNo, 'T-1');
+    expect(restored.totalQty, 4);
+    final history = inventory.history(restored.id!);
+    expect(history.map((m) => m.change), before.map((m) => m.change));
+    expect(history.map((m) => m.at), before.map((m) => m.at));
+  });
+
+  test('a bad backup file changes nothing', () async {
+    await inventory.save(part);
+    for (final text in ['', 'part_no,name', '{}', '{"app":"rack_finder"}']) {
+      expect(() => decodeBackup(text), throwsA(isA<BadBackup>()), reason: text);
+    }
+    // Reads fine, but the same part number twice cannot be stored.
+    await expectLater(
+      inventory.restore(const Backup([part, part], {})),
+      throwsA(isA<BadBackup>()),
+    );
+    expect(inventory.parts.single.totalQty, 5);
   });
 }

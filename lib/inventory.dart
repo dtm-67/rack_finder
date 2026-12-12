@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import 'backup.dart';
 import 'csv.dart';
 import 'models.dart';
 import 'sample_data.dart';
@@ -161,6 +162,44 @@ class Inventory extends ChangeNotifier {
     }
     _history = history;
     notifyListeners();
+  }
+
+  Backup backup() =>
+      Backup(_parts, {for (final p in _parts) p.partNo: history(p.id!)});
+
+  /// Replaces everything with the backup. If any of it cannot be stored,
+  /// nothing changes and [BadBackup] is thrown.
+  Future<void> restore(Backup backup) async {
+    try {
+      await _db.transaction((txn) async {
+        await txn.delete('parts');
+        for (final part in backup.parts) {
+          final id = await txn.insert('parts', {
+            'part_no': part.partNo,
+            'name': part.name,
+            'brand': part.brand,
+            'models': part.models,
+            'price': part.price,
+          });
+          for (final s in part.stock) {
+            await txn.insert('stock', {
+              'part_id': id,
+              'rack': s.code.rack,
+              'level': s.code.level,
+              'qty': s.qty,
+            });
+          }
+          // Oldest first, so equal times keep their order.
+          final history = backup.history[part.partNo] ?? const [];
+          for (final m in history.reversed) {
+            await _log(txn, id, m.code, m.change, m.reason, m.at);
+          }
+        }
+      });
+    } on DatabaseException {
+      throw BadBackup();
+    }
+    await _reload();
   }
 
   /// Takes stock in (positive [change]) or out (negative) at one location.

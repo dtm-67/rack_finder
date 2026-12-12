@@ -85,7 +85,12 @@ class Panel extends StatelessWidget {
   );
 }
 
-Future<bool> confirm(BuildContext context, String title, String message) async {
+Future<bool> confirm(
+  BuildContext context,
+  String title,
+  String message, {
+  String action = 'Delete',
+}) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -101,7 +106,7 @@ Future<bool> confirm(BuildContext context, String title, String message) async {
           style: TextButton.styleFrom(
             foregroundColor: Theme.of(context).colorScheme.error,
           ),
-          child: const Text('Delete'),
+          child: Text(action),
         ),
       ],
     ),
