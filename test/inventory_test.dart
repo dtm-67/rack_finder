@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rack_finder/csv.dart';
 import 'package:rack_finder/inventory.dart';
@@ -115,5 +117,93 @@ void main() {
   test('formats rupees with Indian grouping', () {
     expect(formatRupees(950), '₹950');
     expect(formatRupees(1234567.5), '₹12,34,567.50');
+  });
+
+  const shelf = RackCode(2, 'A');
+
+  test('stock in and out changes the shelf and is logged', () async {
+    await inventory.save(part);
+    final id = inventory.parts.single.id!;
+    await inventory.move(id, shelf, 5);
+    await inventory.move(id, shelf, -3);
+    expect(inventory.parts.single.stock.first.qty, 4);
+    final newest = inventory.history(id).take(2).toList();
+    expect(newest.map((m) => m.change), [-3, 5]);
+    expect(newest.first.reason, MoveReason.stockOut);
+  });
+
+  test('cannot take out more than the shelf holds', () async {
+    await inventory.save(part);
+    final id = inventory.parts.single.id!;
+    final logged = inventory.history(id).length;
+    await expectLater(
+      inventory.move(id, shelf, -3),
+      throwsA(isA<NotEnoughStock>()),
+    );
+    expect(inventory.parts.single.totalQty, 5);
+    expect(inventory.history(id), hasLength(logged));
+  });
+
+  test('edits and imports are logged, so history adds up', () async {
+    await inventory.save(part);
+    final id = inventory.parts.single.id!;
+    // Move everything to a new shelf, then import a different count for it.
+    await inventory.save(
+      Part(
+        id: id,
+        partNo: 'T-1',
+        name: 'Test filter',
+        stock: const [StockLine(RackCode(3, 'C'), 4)],
+      ),
+    );
+    await inventory.importRows(parseStockCsv('T-1,Test filter,9,3C').rows);
+    await inventory.importRows(parseStockCsv('T-1,Test filter,9,3C').rows);
+    final history = inventory.history(id);
+    expect(history.every((m) => m.reason == MoveReason.adjust), isTrue);
+    expect(history.fold(0, (sum, m) => sum + m.change), 9);
+    // Two new shelves, one new, two emptied, one recount.
+    expect(history, hasLength(6));
+
+    await inventory.delete(id);
+    expect(inventory.history(id), isEmpty);
+  });
+
+  test('a version 1 database keeps its stock when upgraded', () async {
+    final dir = await Directory.systemTemp.createTemp('rack_finder');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = '${dir.path}/old.db';
+    final old = await openDatabase(
+      path,
+      version: 1,
+      onCreate: (db, _) async {
+        await db.execute(
+          'CREATE TABLE parts (id INTEGER PRIMARY KEY, '
+          'part_no TEXT NOT NULL UNIQUE COLLATE NOCASE, name TEXT NOT NULL, '
+          "brand TEXT NOT NULL DEFAULT '', models TEXT NOT NULL DEFAULT '', "
+          'price REAL)',
+        );
+        await db.execute(
+          'CREATE TABLE stock (part_id INTEGER NOT NULL REFERENCES parts(id) '
+          'ON DELETE CASCADE, rack INTEGER NOT NULL, level TEXT NOT NULL, '
+          'qty INTEGER NOT NULL CHECK (qty >= 0), '
+          'PRIMARY KEY (part_id, rack, level))',
+        );
+      },
+    );
+    await old.insert('parts', {'id': 1, 'part_no': 'OLD-1', 'name': 'Kept'});
+    await old.insert('stock', {
+      'part_id': 1,
+      'rack': 2,
+      'level': 'A',
+      'qty': 6,
+    });
+    await old.close();
+
+    final upgraded = await Inventory.open(path: path, seed: false);
+    addTearDown(upgraded.close);
+    expect(upgraded.parts.single.totalQty, 6);
+    await upgraded.move(1, shelf, -1);
+    expect(upgraded.parts.single.totalQty, 5);
+    expect(upgraded.history(1).single.change, -1);
   });
 }

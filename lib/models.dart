@@ -47,6 +47,21 @@ class StockLine {
   final int qty;
 }
 
+/// Why a quantity changed: stock taken in or out on the part screen, or a
+/// correction made by editing the part or importing a spreadsheet.
+enum MoveReason { stockIn, stockOut, adjust }
+
+class Movement {
+  const Movement(this.code, this.change, this.reason, this.at);
+
+  final RackCode code;
+
+  /// Positive when stock arrived, negative when it left.
+  final int change;
+  final MoveReason reason;
+  final DateTime at;
+}
+
 class Part {
   const Part({
     this.id,
@@ -100,4 +115,16 @@ String formatRupees(double value) {
     whole = groups.join(',');
   }
   return '₹$whole${paise == '.00' ? '' : paise}';
+}
+
+/// For example 12 Dec 2026, 6:05 pm.
+String formatWhen(DateTime t) {
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  final minute = t.minute.toString().padLeft(2, '0');
+  final half = t.hour < 12 ? 'am' : 'pm';
+  return '${t.day} ${months[t.month - 1]} ${t.year}, $hour:$minute $half';
 }

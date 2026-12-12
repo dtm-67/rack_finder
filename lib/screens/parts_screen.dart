@@ -5,6 +5,7 @@ import '../models.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'part_form.dart';
+import 'part_screen.dart';
 
 class PartsScreen extends StatefulWidget {
   const PartsScreen({super.key, required this.inventory});
@@ -78,7 +79,7 @@ class PartTile extends StatelessWidget {
         ? part.totalQty
         : part.stock.where((s) => s.code == at).fold(0, (n, s) => n + s.qty);
     return InkWell(
-      onTap: () => openPartForm(context, inventory, part: part),
+      onTap: () => openPart(context, inventory, part.id!),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(

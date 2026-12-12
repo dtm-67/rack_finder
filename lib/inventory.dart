@@ -8,20 +8,30 @@ import 'sample_data.dart';
 
 class DuplicatePartNumber implements Exception {}
 
+class NotEnoughStock implements Exception {
+  NotEnoughStock(this.available);
+
+  final int available;
+}
+
 /// The stock database. Keeps an in-memory copy of all parts for the screens.
 class Inventory extends ChangeNotifier {
   Inventory._(this._db);
 
   final Database _db;
   List<Part> _parts = [];
+  Map<int, List<Movement>> _history = {};
 
   /// All parts, sorted by name.
   List<Part> get parts => _parts;
 
+  /// Changes to a part's stock, newest first.
+  List<Movement> history(int partId) => _history[partId] ?? const [];
+
   static Future<Inventory> open({String? path, bool seed = true}) async {
     final db = await openDatabase(
       path ?? p.join(await getDatabasesPath(), 'rack_finder.db'),
-      version: 1,
+      version: 2,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, _) async {
         await db.execute('''
@@ -41,7 +51,12 @@ class Inventory extends ChangeNotifier {
             qty INTEGER NOT NULL CHECK (qty >= 0),
             PRIMARY KEY (part_id, rack, level)
           )''');
-        if (seed) await _write(db, parseStockCsv(sampleCsv).rows);
+        await _createMovements(db);
+        if (seed) await _seed(db);
+      },
+      // Version 1 had no history. Parts and stock are left as they are.
+      onUpgrade: (db, from, _) async {
+        if (from < 2) await _createMovements(db);
       },
     );
     final inventory = Inventory._(db);
@@ -50,6 +65,66 @@ class Inventory extends ChangeNotifier {
   }
 
   Future<void> close() => _db.close();
+
+  static Future<void> _createMovements(DatabaseExecutor db) => db.execute('''
+    CREATE TABLE movements (
+      id INTEGER PRIMARY KEY,
+      part_id INTEGER NOT NULL REFERENCES parts(id) ON DELETE CASCADE,
+      rack INTEGER NOT NULL,
+      level TEXT NOT NULL,
+      change INTEGER NOT NULL,
+      reason TEXT NOT NULL,
+      at INTEGER NOT NULL
+    )''');
+
+  static Future<void> _log(
+    DatabaseExecutor db,
+    int partId,
+    RackCode code,
+    int change,
+    MoveReason reason, [
+    DateTime? at,
+  ]) async {
+    if (change == 0) return;
+    await db.insert('movements', {
+      'part_id': partId,
+      'rack': code.rack,
+      'level': code.level,
+      'change': change,
+      'reason': reason.name,
+      'at': (at ?? DateTime.now()).millisecondsSinceEpoch,
+    });
+  }
+
+  /// The made-up demo stock, with a little made-up history.
+  static Future<void> _seed(DatabaseExecutor db) async {
+    await _write(db, parseStockCsv(sampleCsv).rows, log: false);
+    Future<void> demo(
+      String partNo,
+      RackCode code,
+      int change,
+      int daysAgo,
+    ) async {
+      final part = await db.query(
+        'parts',
+        columns: ['id'],
+        where: 'part_no = ?',
+        whereArgs: [partNo],
+      );
+      await _log(
+        db,
+        part.single['id'] as int,
+        code,
+        change,
+        change > 0 ? MoveReason.stockIn : MoveReason.stockOut,
+        DateTime.now().subtract(Duration(days: daysAgo)),
+      );
+    }
+
+    await demo('DEMO-1002', const RackCode(1, 'B'), 10, 6);
+    await demo('DEMO-1002', const RackCode(1, 'B'), -2, 1);
+    await demo('DEMO-2001', const RackCode(4, 'A'), -1, 2);
+  }
 
   Future<void> _reload() async {
     final stock = <int, List<StockLine>>{};
@@ -73,7 +148,44 @@ class Inventory extends ChangeNotifier {
           stock: stock[r['id']] ?? const [],
         ),
     ];
+    final history = <int, List<Movement>>{};
+    for (final r in await _db.query('movements', orderBy: 'at DESC, id DESC')) {
+      (history[r['part_id'] as int] ??= []).add(
+        Movement(
+          RackCode(r['rack'] as int, r['level'] as String),
+          r['change'] as int,
+          MoveReason.values.byName(r['reason'] as String),
+          DateTime.fromMillisecondsSinceEpoch(r['at'] as int),
+        ),
+      );
+    }
+    _history = history;
     notifyListeners();
+  }
+
+  /// Takes stock in (positive [change]) or out (negative) at one location.
+  Future<void> move(int partId, RackCode code, int change) async {
+    const at = 'part_id = ? AND rack = ? AND level = ?';
+    final args = [partId, code.rack, code.level];
+    await _db.transaction((txn) async {
+      final line = await txn.query('stock', where: at, whereArgs: args);
+      final qty = line.single['qty'] as int;
+      if (qty + change < 0) throw NotEnoughStock(qty);
+      await txn.update(
+        'stock',
+        {'qty': qty + change},
+        where: at,
+        whereArgs: args,
+      );
+      await _log(
+        txn,
+        partId,
+        code,
+        change,
+        change > 0 ? MoveReason.stockIn : MoveReason.stockOut,
+      );
+    });
+    await _reload();
   }
 
   /// Adds the part, or updates it if it has an id. Replaces its locations.
@@ -88,6 +200,18 @@ class Inventory extends ChangeNotifier {
     try {
       await _db.transaction((txn) async {
         var id = part.id;
+        // What each location held before, so the history adds up.
+        final before = <RackCode, int>{};
+        if (id != null) {
+          for (final r in await txn.query(
+            'stock',
+            where: 'part_id = ?',
+            whereArgs: [id],
+          )) {
+            final code = RackCode(r['rack'] as int, r['level'] as String);
+            before[code] = r['qty'] as int;
+          }
+        }
         if (id == null) {
           id = await txn.insert('parts', values);
         } else {
@@ -101,6 +225,12 @@ class Inventory extends ChangeNotifier {
             'level': s.code.level,
             'qty': s.qty,
           });
+          final was = before.remove(s.code) ?? 0;
+          await _log(txn, id, s.code, s.qty - was, MoveReason.adjust);
+        }
+        // Locations that were removed.
+        for (final MapEntry(:key, :value) in before.entries) {
+          await _log(txn, id, key, -value, MoveReason.adjust);
         }
       });
     } on DatabaseException catch (e) {
@@ -129,7 +259,11 @@ class Inventory extends ChangeNotifier {
     await _reload();
   }
 
-  static Future<void> _write(DatabaseExecutor db, List<CsvRow> rows) async {
+  static Future<void> _write(
+    DatabaseExecutor db,
+    List<CsvRow> rows, {
+    bool log = true,
+  }) async {
     for (final row in rows) {
       final found = await db.query(
         'parts',
@@ -151,6 +285,14 @@ class Inventory extends ChangeNotifier {
         id = found.first['id'] as int;
         await db.update('parts', values, where: 'id = ?', whereArgs: [id]);
       }
+      final line = await db.query(
+        'stock',
+        columns: ['qty'],
+        where: 'part_id = ? AND rack = ? AND level = ?',
+        whereArgs: [id, row.code.rack, row.code.level],
+      );
+      final was = line.isEmpty ? 0 : line.single['qty'] as int;
+      if (log) await _log(db, id, row.code, row.qty - was, MoveReason.adjust);
       await db.insert('stock', {
         'part_id': id,
         'rack': row.code.rack,
