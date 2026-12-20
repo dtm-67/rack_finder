@@ -14,6 +14,18 @@ An offline stock app for a truck spare parts store, built with Flutter.
 
 All data in this repository is made up for demonstration.
 
+## Screenshots
+
+Every screen comes in English and Hindi. The app follows the phone's language,
+or you can pick one on the Data screen. The parts shown are made-up demo data.
+
+| Home | Parts | Part | Racks | Data |
+| --- | --- | --- | --- | --- |
+| <img src="docs/screenshots/en-home.png" width="180"> | <img src="docs/screenshots/en-parts.png" width="180"> | <img src="docs/screenshots/en-part.png" width="180"> | <img src="docs/screenshots/en-racks.png" width="180"> | <img src="docs/screenshots/en-data.png" width="180"> |
+| <img src="docs/screenshots/hi-home.png" width="180"> | <img src="docs/screenshots/hi-parts.png" width="180"> | <img src="docs/screenshots/hi-part.png" width="180"> | <img src="docs/screenshots/hi-racks.png" width="180"> | <img src="docs/screenshots/hi-data.png" width="180"> |
+
+Top row: English. Bottom row: Hindi.
+
 ## Run
 
 ```bash
@@ -26,6 +38,11 @@ flutter run
 ```bash
 flutter test
 ```
+
+## Download
+
+Install an Android APK (Android 7 or newer) from the
+[Releases](https://github.com/dtm-67/rack_finder/releases) page.
 
 ## Build
 
