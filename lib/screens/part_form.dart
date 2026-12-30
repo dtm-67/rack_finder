@@ -205,7 +205,12 @@ class _PartFormState extends State<PartForm> {
                         l.rack,
                         // Keep an older, out of range value visible.
                         {
-                          for (var r = 1; r <= RackCode.rackCount; r++) r,
+                          for (
+                            var r = 1;
+                            r <= widget.inventory.layout.racks;
+                            r++
+                          )
+                            r,
                           ?l.rack,
                         },
                         (v) => l.rack = v,
@@ -214,7 +219,7 @@ class _PartFormState extends State<PartForm> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: _pick<String>(t.row, l.level, {
-                        ...RackCode.levels,
+                        ...widget.inventory.layout.levels,
                         ?l.level,
                       }, (v) => l.level = v),
                     ),

@@ -5,20 +5,26 @@ import 'models.dart';
 /// The file is not a Rack Finder backup, or it is damaged.
 class BadBackup implements Exception {}
 
-/// Everything in the app: each part with its stock and history.
+/// Everything in the app: the rack layout, and each part with its stock and
+/// history.
 class Backup {
-  const Backup(this.parts, this.history);
+  const Backup(this.parts, this.history, {this.layout});
 
   final List<Part> parts;
 
   /// Keyed by part number.
   final Map<String, List<Movement>> history;
+
+  /// Null in files from before version 1.4.0, which did not store it.
+  final RackLayout? layout;
 }
 
 String encodeBackup(Backup backup) =>
     const JsonEncoder.withIndent(' ').convert({
       'app': 'rack_finder',
-      'format': 1,
+      'format': 2,
+      if (backup.layout case final layout?)
+        'layout': {'racks': layout.racks, 'rows': layout.rows},
       'parts': [
         for (final p in backup.parts)
           {
@@ -47,7 +53,18 @@ String encodeBackup(Backup backup) =>
 Backup decodeBackup(String text) {
   try {
     final json = jsonDecode(text) as Map<String, dynamic>;
-    if (json['app'] != 'rack_finder' || json['format'] != 1) throw BadBackup();
+    final format = json['format'];
+    if (json['app'] != 'rack_finder' || (format != 1 && format != 2)) {
+      throw BadBackup();
+    }
+    RackLayout? layout;
+    if (json['layout'] case final Map<String, dynamic> saved) {
+      layout = RackLayout.tryCreate(
+        saved['racks'] as int?,
+        saved['rows'] as int?,
+      );
+      if (layout == null) throw BadBackup();
+    }
     final parts = <Part>[];
     final history = <String, List<Movement>>{};
     for (final p in json['parts'] as List) {
@@ -78,7 +95,7 @@ Backup decodeBackup(String text) {
           ),
       ];
     }
-    return Backup(parts, history);
+    return Backup(parts, history, layout: layout);
   } catch (_) {
     throw BadBackup();
   }

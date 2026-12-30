@@ -36,7 +36,8 @@ class _DataScreenState extends State<DataScreen> {
 
   Future<void> _import() async {
     final l = AppLocalizations.of(context);
-    final result = parseStockCsv(_text.text);
+    final layout = widget.inventory.layout;
+    final result = parseStockCsv(_text.text, layout);
     await widget.inventory.importRows(result.rows);
     if (!mounted) return;
     if (result.errors.isEmpty && result.rows.isNotEmpty) _text.clear();
@@ -47,7 +48,13 @@ class _DataScreenState extends State<DataScreen> {
           switch (e.problem) {
             CsvProblem.names => l.errorNames(e.line),
             CsvProblem.qty => l.errorQty(e.line, e.value),
-            CsvProblem.rack => l.errorRack(e.line, e.value, RackCode.rackCount),
+            CsvProblem.rack => l.errorRack(
+              e.line,
+              e.value,
+              layout.racks,
+              layout.lastLevel,
+              '${layout.example}',
+            ),
             CsvProblem.price => l.errorPrice(e.line, e.value),
           },
       ].join('\n'),
@@ -129,6 +136,7 @@ class _DataScreenState extends State<DataScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final layout = widget.inventory.layout;
     final empty = widget.inventory.parts.isEmpty;
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
@@ -172,7 +180,10 @@ class _DataScreenState extends State<DataScreen> {
               const SizedBox(height: 4),
               const Text(csvHeader, style: TextStyle(fontFamily: 'monospace')),
               const SizedBox(height: 4),
-              Text(l.csvHelp(RackCode.rackCount), style: muted),
+              Text(
+                l.csvHelp(layout.racks, layout.lastLevel, '${layout.example}'),
+                style: muted,
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: _text,
@@ -208,7 +219,7 @@ class _DataScreenState extends State<DataScreen> {
               if (empty)
                 OutlinedButton.icon(
                   onPressed: () => widget.inventory.importRows(
-                    parseStockCsv(sampleCsv).rows,
+                    parseStockCsv(sampleCsv, RackLayout.standard).rows,
                   ),
                   icon: const Icon(Icons.science_outlined),
                   label: Text(l.loadSample),

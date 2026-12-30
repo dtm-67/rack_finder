@@ -2,23 +2,18 @@
 class RackCode implements Comparable<RackCode> {
   const RackCode(this.rack, this.level);
 
-  /// Racks are numbered 1 to [rackCount].
-  static const rackCount = 36;
-
-  /// The rows on every rack, top to bottom.
-  static const levels = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
-
   final int rack;
   final String level;
 
-  static final _pattern = RegExp(r'^(\d{1,2})\s*([A-G])$');
+  static final _pattern = RegExp(r'^(\d{1,4})\s*([A-Z])$');
 
-  /// Returns null if [text] is not a code like "14B".
+  /// Returns null if [text] is not written like "14B". The place may be outside
+  /// the shop's layout: use [RackLayout.tryParse] for what a person types in.
   static RackCode? tryParse(String text) {
     final m = _pattern.firstMatch(text.trim().toUpperCase());
     if (m == null) return null;
     final rack = int.parse(m[1]!);
-    return rack == 0 || rack > rackCount ? null : RackCode(rack, m[2]!);
+    return rack == 0 ? null : RackCode(rack, m[2]!);
   }
 
   @override
@@ -34,6 +29,78 @@ class RackCode implements Comparable<RackCode> {
 
   @override
   int get hashCode => Object.hash(rack, level);
+}
+
+/// How many racks the shop has, and how many rows are on each of them.
+class RackLayout {
+  const RackLayout(this.racks, this.rows)
+    : assert(racks >= 1 && racks <= maxRacks),
+      assert(rows >= 1 && rows <= maxRows);
+
+  static const maxRacks = 99;
+  static const maxRows = 12;
+
+  /// What the app starts with: racks 1 to 36, rows A to G.
+  static const standard = RackLayout(36, 7);
+
+  /// Returns null if the numbers are missing or out of range.
+  static RackLayout? tryCreate(int? racks, int? rows) =>
+      racks == null ||
+          racks < 1 ||
+          racks > maxRacks ||
+          rows == null ||
+          rows < 1 ||
+          rows > maxRows
+      ? null
+      : RackLayout(racks, rows);
+
+  static String _letter(int row) => String.fromCharCode(64 + row);
+  static int _number(String level) => level.codeUnitAt(0) - 64;
+
+  /// Racks are numbered 1 to this.
+  final int racks;
+
+  /// Rows on every rack.
+  final int rows;
+
+  /// The rows on every rack, top to bottom.
+  List<String> get levels => [for (var r = 1; r <= rows; r++) _letter(r)];
+
+  String get lastLevel => _letter(rows);
+
+  /// A code that fits this layout, to show how one is written.
+  RackCode get example =>
+      RackCode(racks < 14 ? racks : 14, rows < 2 ? 'A' : 'B');
+
+  bool contains(RackCode code) =>
+      code.rack >= 1 && code.rack <= racks && _number(code.level) <= rows;
+
+  /// Returns null if [text] is not a code like "14B" within this layout.
+  RackCode? tryParse(String text) {
+    final code = RackCode.tryParse(text);
+    return code != null && contains(code) ? code : null;
+  }
+
+  /// This layout, made larger where needed to hold [codes].
+  RackLayout widenedFor(Iterable<RackCode> codes) {
+    var racks = this.racks, rows = this.rows;
+    for (final code in codes) {
+      final level = _number(code.level);
+      if (code.rack > racks) racks = code.rack;
+      if (level > rows) rows = level;
+    }
+    return RackLayout(
+      racks > maxRacks ? maxRacks : racks,
+      rows > maxRows ? maxRows : rows,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is RackLayout && other.racks == racks && other.rows == rows;
+
+  @override
+  int get hashCode => Object.hash(racks, rows);
 }
 
 class StockLine {

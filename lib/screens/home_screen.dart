@@ -84,7 +84,7 @@ class HomeScreen extends StatelessWidget {
                       _Stat(l.statPieces, '$qty'),
                       _Stat(
                         l.statRacks,
-                        l.ofTotal(racks.length, RackCode.rackCount),
+                        l.ofTotal(racks.length, inventory.layout.racks),
                       ),
                     ],
                   ),

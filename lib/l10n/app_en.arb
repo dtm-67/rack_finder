@@ -112,7 +112,14 @@
   "delete": "Delete",
   "replace": "Replace",
   "save": "Save",
-  "racksHelp": "Rows A to G, top to bottom. Filled rows have stock",
+  "racksHelp": "Rows A to {last}, top to bottom. Filled rows have stock",
+  "@racksHelp": {
+    "placeholders": {
+      "last": {
+        "type": "String"
+      }
+    }
+  },
   "rackEmpty": "Rack {rack}, empty",
   "@rackEmpty": {
     "placeholders": {
@@ -141,6 +148,37 @@
     }
   },
   "empty": "Empty",
+  "rackLayout": "Rack layout",
+  "rackLayoutHelp": "Set this to match your shop. Every rack has the same rows, with A at the top.",
+  "numberOfRacks": "Number of racks",
+  "lastRow": "Last row",
+  "racksRange": "Enter a number from 1 to {max}",
+  "@racksRange": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "layoutInUse": "Parts are still listed at {places}. Move or remove them first, even if the quantity is 0.",
+  "@layoutInUse": {
+    "placeholders": {
+      "places": {
+        "type": "String"
+      }
+    }
+  },
+  "andMore": "{places} and {count} more",
+  "@andMore": {
+    "placeholders": {
+      "places": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "partNumber": "Part number",
   "name": "Name",
   "brandOptional": "Brand (optional)",
@@ -162,18 +200,24 @@
   "deletePartAsk": "Delete part?",
   "dataHelp": "Import, back up or clear your stock",
   "pasteHelp": "Paste rows from a spreadsheet, in this order",
-  "csvHelp": "The last three are optional. Racks go from 1 to {racks}, rows A to G, like 14B.",
+  "csvHelp": "The last three are optional. Racks go from 1 to {racks}, rows A to {last}, like {example}. You can change this on the Racks screen.",
   "@csvHelp": {
     "placeholders": {
       "racks": {
         "type": "int"
+      },
+      "last": {
+        "type": "String"
+      },
+      "example": {
+        "type": "String"
       }
     }
   },
   "pasteHere": "Paste here",
   "import_": "Import",
   "backup": "Backup",
-  "backupHelp": "A backup file holds your stock and its history. Keep a copy somewhere other than this phone.",
+  "backupHelp": "A backup file holds your stock, its history and the rack layout. Keep a copy somewhere other than this phone.",
   "saveBackup": "Save backup file",
   "restore": "Restore from file",
   "copyCsv": "Copy as spreadsheet (CSV)",
@@ -241,7 +285,7 @@
       }
     }
   },
-  "errorRack": "Row {line}: rack \"{value}\" should be a rack from 1 to {racks} and a row from A to G, like 14B",
+  "errorRack": "Row {line}: rack \"{value}\" should be a rack from 1 to {racks} and a row from A to {last}, like {example}",
   "@errorRack": {
     "placeholders": {
       "line": {
@@ -252,6 +296,12 @@
       },
       "racks": {
         "type": "int"
+      },
+      "last": {
+        "type": "String"
+      },
+      "example": {
+        "type": "String"
       }
     }
   },

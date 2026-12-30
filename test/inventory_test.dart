@@ -78,7 +78,7 @@ void main() {
           'A-1,"Seal, rear",1,2C\n'
           'A-2,Bad qty,many,3A\n'
           'A-3,Bad rack,1,shelf\n';
-      final result = parseStockCsv(text);
+      final result = parseStockCsv(text, RackLayout.standard);
       expect(result.rows, hasLength(2));
       expect(result.errors, hasLength(2));
 
@@ -94,7 +94,10 @@ void main() {
   );
 
   test('accepts tab separated text pasted from a spreadsheet', () {
-    final result = parseStockCsv('B-1\tBearing, front\t2\t5D');
+    final result = parseStockCsv(
+      'B-1\tBearing, front\t2\t5D',
+      RackLayout.standard,
+    );
     expect(result.rows.single.name, 'Bearing, front');
   });
 
@@ -102,16 +105,16 @@ void main() {
     await inventory.save(part);
     final backup = toStockCsv(inventory.parts);
     await inventory.deleteAll();
-    await inventory.importRows(parseStockCsv(backup).rows);
+    await inventory.importRows(parseStockCsv(backup, RackLayout.standard).rows);
     expect(inventory.parts.single.totalQty, 5);
   });
 
-  test('accepts only racks 1 to 36 and rows A to G', () {
+  test('starts with racks 1 to 36 and rows A to G', () {
     for (final good in ['1A', '36G', ' 14b ']) {
-      expect(RackCode.tryParse(good), isNotNull, reason: good);
+      expect(inventory.layout.tryParse(good), isNotNull, reason: good);
     }
     for (final bad in ['0A', '37A', '14H', '14', 'A']) {
-      expect(RackCode.tryParse(bad), isNull, reason: bad);
+      expect(inventory.layout.tryParse(bad), isNull, reason: bad);
     }
   });
 
@@ -157,8 +160,12 @@ void main() {
         stock: const [StockLine(RackCode(3, 'C'), 4)],
       ),
     );
-    await inventory.importRows(parseStockCsv('T-1,Test filter,9,3C').rows);
-    await inventory.importRows(parseStockCsv('T-1,Test filter,9,3C').rows);
+    await inventory.importRows(
+      parseStockCsv('T-1,Test filter,9,3C', RackLayout.standard).rows,
+    );
+    await inventory.importRows(
+      parseStockCsv('T-1,Test filter,9,3C', RackLayout.standard).rows,
+    );
     final history = inventory.history(id);
     expect(history.every((m) => m.reason == MoveReason.adjust), isTrue);
     expect(history.fold(0, (sum, m) => sum + m.change), 9);

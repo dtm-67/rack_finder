@@ -184,7 +184,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get save => 'सेव करें';
 
   @override
-  String get racksHelp => 'ऊपर से नीचे लाइन A से G. रंगी लाइनों में स्टॉक है';
+  String racksHelp(String last) {
+    return 'ऊपर से नीचे लाइन A से $last. रंगी लाइनों में स्टॉक है';
+  }
 
   @override
   String rackEmpty(int rack) {
@@ -203,6 +205,34 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get empty => 'खाली';
+
+  @override
+  String get rackLayout => 'रैक की सेटिंग';
+
+  @override
+  String get rackLayoutHelp =>
+      'इसे अपनी दुकान के हिसाब से रखें. हर रैक में एक जैसी लाइनें होती हैं, A सबसे ऊपर.';
+
+  @override
+  String get numberOfRacks => 'कुल रैक';
+
+  @override
+  String get lastRow => 'आखिरी लाइन';
+
+  @override
+  String racksRange(int max) {
+    return '1 से $max तक का नंबर लिखें';
+  }
+
+  @override
+  String layoutInUse(String places) {
+    return 'यहाँ अब भी पार्ट दर्ज हैं: $places. पहले उन्हें हटाएँ या दूसरी जगह रखें, चाहे नग 0 हों.';
+  }
+
+  @override
+  String andMore(String places, int count) {
+    return '$places और $count जगह';
+  }
 
   @override
   String get partNumber => 'पार्ट नंबर';
@@ -268,8 +298,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get pasteHelp => 'स्प्रेडशीट की लाइनें इसी क्रम में पेस्ट करें';
 
   @override
-  String csvHelp(int racks) {
-    return 'आखिरी तीन ज़रूरी नहीं हैं. रैक 1 से $racks तक, लाइन A से G, जैसे 14B.';
+  String csvHelp(int racks, String last, String example) {
+    return 'आखिरी तीन ज़रूरी नहीं हैं. रैक 1 से $racks तक, लाइन A से $last, जैसे $example. इसे रैक स्क्रीन पर बदल सकते हैं.';
   }
 
   @override
@@ -283,7 +313,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get backupHelp =>
-      'बैकअप फ़ाइल में आपका स्टॉक और उसका इतिहास रहता है. इसकी एक कॉपी इस फ़ोन से बाहर भी रखें.';
+      'बैकअप फ़ाइल में आपका स्टॉक, उसका इतिहास और रैक की सेटिंग रहती है. इसकी एक कॉपी इस फ़ोन के अलावा कहीं और भी रखें.';
 
   @override
   String get saveBackup => 'बैकअप फ़ाइल सेव करें';
@@ -362,8 +392,14 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String errorRack(int line, String value, int racks) {
-    return 'लाइन $line: रैक \"$value\" गलत है. रैक 1 से $racks और लाइन A से G लिखें, जैसे 14B';
+  String errorRack(
+    int line,
+    String value,
+    int racks,
+    String last,
+    String example,
+  ) {
+    return 'लाइन $line: रैक \"$value\" गलत है. रैक 1 से $racks और लाइन A से $last लिखें, जैसे $example';
   }
 
   @override

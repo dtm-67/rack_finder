@@ -377,8 +377,8 @@ abstract class AppLocalizations {
   /// No description provided for @racksHelp.
   ///
   /// In en, this message translates to:
-  /// **'Rows A to G, top to bottom. Filled rows have stock'**
-  String get racksHelp;
+  /// **'Rows A to {last}, top to bottom. Filled rows have stock'**
+  String racksHelp(String last);
 
   /// No description provided for @rackEmpty.
   ///
@@ -403,6 +403,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Empty'**
   String get empty;
+
+  /// No description provided for @rackLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Rack layout'**
+  String get rackLayout;
+
+  /// No description provided for @rackLayoutHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set this to match your shop. Every rack has the same rows, with A at the top.'**
+  String get rackLayoutHelp;
+
+  /// No description provided for @numberOfRacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of racks'**
+  String get numberOfRacks;
+
+  /// No description provided for @lastRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Last row'**
+  String get lastRow;
+
+  /// No description provided for @racksRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from 1 to {max}'**
+  String racksRange(int max);
+
+  /// No description provided for @layoutInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Parts are still listed at {places}. Move or remove them first, even if the quantity is 0.'**
+  String layoutInUse(String places);
+
+  /// No description provided for @andMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{places} and {count} more'**
+  String andMore(String places, int count);
 
   /// No description provided for @partNumber.
   ///
@@ -533,8 +575,8 @@ abstract class AppLocalizations {
   /// No description provided for @csvHelp.
   ///
   /// In en, this message translates to:
-  /// **'The last three are optional. Racks go from 1 to {racks}, rows A to G, like 14B.'**
-  String csvHelp(int racks);
+  /// **'The last three are optional. Racks go from 1 to {racks}, rows A to {last}, like {example}. You can change this on the Racks screen.'**
+  String csvHelp(int racks, String last, String example);
 
   /// No description provided for @pasteHere.
   ///
@@ -557,7 +599,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupHelp.
   ///
   /// In en, this message translates to:
-  /// **'A backup file holds your stock and its history. Keep a copy somewhere other than this phone.'**
+  /// **'A backup file holds your stock, its history and the rack layout. Keep a copy somewhere other than this phone.'**
   String get backupHelp;
 
   /// No description provided for @saveBackup.
@@ -677,8 +719,14 @@ abstract class AppLocalizations {
   /// No description provided for @errorRack.
   ///
   /// In en, this message translates to:
-  /// **'Row {line}: rack \"{value}\" should be a rack from 1 to {racks} and a row from A to G, like 14B'**
-  String errorRack(int line, String value, int racks);
+  /// **'Row {line}: rack \"{value}\" should be a rack from 1 to {racks} and a row from A to {last}, like {example}'**
+  String errorRack(
+    int line,
+    String value,
+    int racks,
+    String last,
+    String example,
+  );
 
   /// No description provided for @errorPrice.
   ///

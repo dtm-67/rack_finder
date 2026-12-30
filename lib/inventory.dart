@@ -15,6 +15,14 @@ class NotEnoughStock implements Exception {
   final int available;
 }
 
+/// The new layout would leave out places that still have parts listed.
+class LayoutInUse implements Exception {
+  LayoutInUse(this.places);
+
+  /// In rack order, without repeats.
+  final List<RackCode> places;
+}
+
 /// The stock database. Keeps an in-memory copy of all parts for the screens.
 class Inventory extends ChangeNotifier {
   Inventory._(this._db);
@@ -22,6 +30,10 @@ class Inventory extends ChangeNotifier {
   final Database _db;
   List<Part> _parts = [];
   Map<int, List<Movement>> _history = {};
+  RackLayout _layout = RackLayout.standard;
+
+  /// The shop's racks and rows.
+  RackLayout get layout => _layout;
 
   /// All parts, sorted by name.
   List<Part> get parts => _parts;
@@ -32,7 +44,7 @@ class Inventory extends ChangeNotifier {
   static Future<Inventory> open({String? path, bool seed = true}) async {
     final db = await openDatabase(
       path ?? p.join(await getDatabasesPath(), 'rack_finder.db'),
-      version: 2,
+      version: 3,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, _) async {
         await db.execute('''
@@ -53,11 +65,14 @@ class Inventory extends ChangeNotifier {
             PRIMARY KEY (part_id, rack, level)
           )''');
         await _createMovements(db);
+        await _createLayout(db);
         if (seed) await _seed(db);
       },
-      // Version 1 had no history. Parts and stock are left as they are.
+      // Version 1 had no history and version 2 no layout. Parts and stock are
+      // left as they are.
       onUpgrade: (db, from, _) async {
         if (from < 2) await _createMovements(db);
+        if (from < 3) await _createLayout(db);
       },
     );
     final inventory = Inventory._(db);
@@ -77,6 +92,53 @@ class Inventory extends ChangeNotifier {
       reason TEXT NOT NULL,
       at INTEGER NOT NULL
     )''');
+
+  /// Starts with the standard layout, or a larger one if there is already stock
+  /// outside it.
+  static Future<void> _createLayout(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE layout (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        rack_count INTEGER NOT NULL,
+        row_count INTEGER NOT NULL
+      )''');
+    await _storeLayout(
+      db,
+      RackLayout.standard.widenedFor(await _stockedPlaces(db)),
+    );
+  }
+
+  static Future<void> _storeLayout(DatabaseExecutor db, RackLayout layout) =>
+      db.insert('layout', {
+        'id': 1,
+        'rack_count': layout.racks,
+        'row_count': layout.rows,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+  /// Every place with a part listed, even if its quantity is 0.
+  static Future<List<RackCode>> _stockedPlaces(DatabaseExecutor db) async => [
+    for (final r in await db.query(
+      'stock',
+      distinct: true,
+      columns: ['rack', 'level'],
+      orderBy: 'rack, level',
+    ))
+      RackCode(r['rack'] as int, r['level'] as String),
+  ];
+
+  /// Changes the racks and rows. Throws [LayoutInUse], changing nothing, if
+  /// that would remove a place where a part is listed.
+  Future<void> setLayout(RackLayout layout) async {
+    await _db.transaction((txn) async {
+      final removed = [
+        for (final code in await _stockedPlaces(txn))
+          if (_layout.contains(code) && !layout.contains(code)) code,
+      ];
+      if (removed.isNotEmpty) throw LayoutInUse(removed);
+      await _storeLayout(txn, layout);
+    });
+    await _reload();
+  }
 
   static Future<void> _log(
     DatabaseExecutor db,
@@ -99,7 +161,11 @@ class Inventory extends ChangeNotifier {
 
   /// The made-up demo stock, with a little made-up history.
   static Future<void> _seed(DatabaseExecutor db) async {
-    await _write(db, parseStockCsv(sampleCsv).rows, log: false);
+    await _write(
+      db,
+      parseStockCsv(sampleCsv, RackLayout.standard).rows,
+      log: false,
+    );
     Future<void> demo(
       String partNo,
       RackCode code,
@@ -128,6 +194,8 @@ class Inventory extends ChangeNotifier {
   }
 
   Future<void> _reload() async {
+    final saved = (await _db.query('layout')).single;
+    _layout = RackLayout(saved['rack_count'] as int, saved['row_count'] as int);
     final stock = <int, List<StockLine>>{};
     for (final r in await _db.query('stock', orderBy: 'rack, level')) {
       (stock[r['part_id'] as int] ??= []).add(
@@ -164,10 +232,12 @@ class Inventory extends ChangeNotifier {
     notifyListeners();
   }
 
-  Backup backup() =>
-      Backup(_parts, {for (final p in _parts) p.partNo: history(p.id!)});
+  Backup backup() => Backup(_parts, {
+    for (final p in _parts) p.partNo: history(p.id!),
+  }, layout: _layout);
 
-  /// Replaces everything with the backup. If any of it cannot be stored,
+  /// Replaces everything with the backup. A file without a layout keeps this
+  /// phone's, made larger if the stock needs it. If any of it cannot be stored,
   /// nothing changes and [BadBackup] is thrown.
   Future<void> restore(Backup backup) async {
     try {
@@ -195,6 +265,10 @@ class Inventory extends ChangeNotifier {
             await _log(txn, id, m.code, m.change, m.reason, m.at);
           }
         }
+        await _storeLayout(
+          txn,
+          (backup.layout ?? _layout).widenedFor(await _stockedPlaces(txn)),
+        );
       });
     } on DatabaseException {
       throw BadBackup();
@@ -292,9 +366,13 @@ class Inventory extends ChangeNotifier {
   }
 
   /// Imports rows from a spreadsheet. A row sets the quantity at its location,
-  /// so importing the same file twice does not double the stock.
+  /// so importing the same file twice does not double the stock. The layout
+  /// grows if a row is outside it, which only the sample data can be.
   Future<void> importRows(List<CsvRow> rows) async {
-    await _db.transaction((txn) => _write(txn, rows));
+    await _db.transaction((txn) async {
+      await _write(txn, rows);
+      await _storeLayout(txn, _layout.widenedFor(rows.map((r) => r.code)));
+    });
     await _reload();
   }
 

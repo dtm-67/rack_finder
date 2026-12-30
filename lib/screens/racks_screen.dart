@@ -1,11 +1,14 @@
 import '../l10n/app_localizations.dart';
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../inventory.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'layout_dialog.dart';
 import 'parts_screen.dart';
 
 /// All racks. Each tile is a small drawing of its rows, filled where there
@@ -17,33 +20,41 @@ class RacksScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final layout = inventory.layout;
     final used = <int, Set<String>>{};
     for (final part in inventory.parts) {
       for (final s in part.stock) {
         (used[s.code.rack] ??= {}).add(s.code.level);
       }
     }
-    // Stock saved before the limits existed must stay reachable.
+    // Stock beyond the largest layout, from old versions, must stay reachable.
     final racks = {
-      for (var r = 1; r <= RackCode.rackCount; r++) r,
+      for (var r = 1; r <= layout.racks; r++) r,
       ...used.keys,
     }.toList()..sort();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ScreenTitle(
-          AppLocalizations.of(context).navRacks,
-          AppLocalizations.of(context).racksHelp,
+        ScreenTitle(l.navRacks, l.racksHelp(layout.lastLevel)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: OutlinedButton.icon(
+            onPressed: () => showLayoutDialog(context, inventory),
+            icon: const Icon(Icons.tune),
+            label: Text(l.rackLayout),
+          ),
         ),
         Expanded(
           child: GridView.builder(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 6,
               mainAxisSpacing: 8,
               crossAxisSpacing: 8,
-              mainAxisExtent: 96,
+              // Taller tiles for more rows, so each row stays visible.
+              mainAxisExtent: 96 + (math.max(layout.rows, 4) - 7) * 7.5,
             ),
             itemCount: racks.length,
             itemBuilder: (context, i) =>
@@ -98,7 +109,7 @@ class _RackTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                for (final level in RackCode.levels)
+                for (final level in inventory.layout.levels)
                   Expanded(
                     child: Container(
                       margin: const EdgeInsets.only(top: 2),
@@ -119,7 +130,7 @@ class _RackTile extends StatelessWidget {
   }
 }
 
-/// One rack drawn as its five rows, A at the top.
+/// One rack drawn as its rows, A at the top.
 class RackScreen extends StatelessWidget {
   const RackScreen(this.inventory, this.rack, {super.key});
 
@@ -134,7 +145,7 @@ class RackScreen extends StatelessWidget {
         listenable: inventory,
         builder: (context, _) {
           final shelves = <String, List<Part>>{
-            for (final level in RackCode.levels) level: [],
+            for (final level in inventory.layout.levels) level: [],
           };
           for (final part in inventory.parts) {
             for (final s in part.stock.where((s) => s.code.rack == rack)) {

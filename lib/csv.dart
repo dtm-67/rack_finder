@@ -85,7 +85,8 @@ List<List<String>> splitCsv(String text) {
   return records;
 }
 
-CsvResult parseStockCsv(String text) {
+/// Rows whose rack is outside [layout] are reported, not added.
+CsvResult parseStockCsv(String text, RackLayout layout) {
   final records = splitCsv(text.replaceFirst('﻿', ''));
   final rows = <CsvRow>[];
   final errors = <CsvError>[];
@@ -98,7 +99,7 @@ CsvResult parseStockCsv(String text) {
         errors.add(CsvError(i + 1, why, value));
 
     final qty = int.tryParse(at(2));
-    final code = RackCode.tryParse(at(3));
+    final code = layout.tryParse(at(3));
     final priceText = at(6).replaceAll(RegExp('[₹,]'), '');
     final price = double.tryParse(priceText);
 

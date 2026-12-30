@@ -184,7 +184,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get save => 'Save';
 
   @override
-  String get racksHelp => 'Rows A to G, top to bottom. Filled rows have stock';
+  String racksHelp(String last) {
+    return 'Rows A to $last, top to bottom. Filled rows have stock';
+  }
 
   @override
   String rackEmpty(int rack) {
@@ -203,6 +205,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get empty => 'Empty';
+
+  @override
+  String get rackLayout => 'Rack layout';
+
+  @override
+  String get rackLayoutHelp =>
+      'Set this to match your shop. Every rack has the same rows, with A at the top.';
+
+  @override
+  String get numberOfRacks => 'Number of racks';
+
+  @override
+  String get lastRow => 'Last row';
+
+  @override
+  String racksRange(int max) {
+    return 'Enter a number from 1 to $max';
+  }
+
+  @override
+  String layoutInUse(String places) {
+    return 'Parts are still listed at $places. Move or remove them first, even if the quantity is 0.';
+  }
+
+  @override
+  String andMore(String places, int count) {
+    return '$places and $count more';
+  }
 
   @override
   String get partNumber => 'Part number';
@@ -269,8 +299,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pasteHelp => 'Paste rows from a spreadsheet, in this order';
 
   @override
-  String csvHelp(int racks) {
-    return 'The last three are optional. Racks go from 1 to $racks, rows A to G, like 14B.';
+  String csvHelp(int racks, String last, String example) {
+    return 'The last three are optional. Racks go from 1 to $racks, rows A to $last, like $example. You can change this on the Racks screen.';
   }
 
   @override
@@ -284,7 +314,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupHelp =>
-      'A backup file holds your stock and its history. Keep a copy somewhere other than this phone.';
+      'A backup file holds your stock, its history and the rack layout. Keep a copy somewhere other than this phone.';
 
   @override
   String get saveBackup => 'Save backup file';
@@ -363,8 +393,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String errorRack(int line, String value, int racks) {
-    return 'Row $line: rack \"$value\" should be a rack from 1 to $racks and a row from A to G, like 14B';
+  String errorRack(
+    int line,
+    String value,
+    int racks,
+    String last,
+    String example,
+  ) {
+    return 'Row $line: rack \"$value\" should be a rack from 1 to $racks and a row from A to $last, like $example';
   }
 
   @override

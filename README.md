@@ -4,15 +4,28 @@ An offline stock app for a truck spare parts store, built with Flutter.
 
 - Parts catalogue: part number, name, brand, compatible truck models, price
 - Several rack/shelf locations per part, each with its own quantity
-- Visual rack view: 36 racks with rows A to G, filled where there is stock
+- Visual rack view, filled where there is stock
+- Adjustable rack layout: 1 to 99 racks, with rows from A up to L
 - Search by name, part number, truck model or rack code (for example `14B`)
 - Stock in and out, with a history of every change to a part
-- Backup file with stock and history, and restore from it
+- Backup file with stock, history and rack layout, and restore from it
 - CSV import and export
 - English and Hindi, following the phone or picked in the app
 - Data stored on the device in SQLite (IndexedDB in the browser)
 
 All data in this repository is made up for demonstration.
+
+## Rack layout
+
+The app starts with 36 racks and rows A to G. To match your shop, open
+**Racks**, tap **Rack layout**, then set the number of racks and the last row.
+Every rack has the same rows.
+
+- A layout cannot be made smaller while parts are listed in the places it would
+  remove, even with a quantity of 0. The app shows which places to clear first.
+- CSV rows with a rack outside the layout are skipped and reported.
+- Backup files include the layout. Backups from older versions still restore,
+  but versions before 1.4.0 cannot open backups made by 1.4.0 or later.
 
 ## Screenshots
 
