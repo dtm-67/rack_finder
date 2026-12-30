@@ -32,10 +32,10 @@ Every rack has the same rows.
 Every screen comes in English and Hindi. The app follows the phone's language,
 or you can pick one on the Data screen. The parts shown are made-up demo data.
 
-| Home | Parts | Part | Racks | Data |
-| --- | --- | --- | --- | --- |
-| <img src="docs/screenshots/en-home.png" width="180"> | <img src="docs/screenshots/en-parts.png" width="180"> | <img src="docs/screenshots/en-part.png" width="180"> | <img src="docs/screenshots/en-racks.png" width="180"> | <img src="docs/screenshots/en-data.png" width="180"> |
-| <img src="docs/screenshots/hi-home.png" width="180"> | <img src="docs/screenshots/hi-parts.png" width="180"> | <img src="docs/screenshots/hi-part.png" width="180"> | <img src="docs/screenshots/hi-racks.png" width="180"> | <img src="docs/screenshots/hi-data.png" width="180"> |
+| Home | Parts | Part | Racks | Rack layout | Data |
+| --- | --- | --- | --- | --- | --- |
+| <img src="docs/screenshots/en-home.png" width="180"> | <img src="docs/screenshots/en-parts.png" width="180"> | <img src="docs/screenshots/en-part.png" width="180"> | <img src="docs/screenshots/en-racks.png" width="180"> | <img src="docs/screenshots/en-layout.png" width="180"> | <img src="docs/screenshots/en-data.png" width="180"> |
+| <img src="docs/screenshots/hi-home.png" width="180"> | <img src="docs/screenshots/hi-parts.png" width="180"> | <img src="docs/screenshots/hi-part.png" width="180"> | <img src="docs/screenshots/hi-racks.png" width="180"> | <img src="docs/screenshots/hi-layout.png" width="180"> | <img src="docs/screenshots/hi-data.png" width="180"> |
 
 Top row: English. Bottom row: Hindi.
 
@@ -64,5 +64,16 @@ flutter build apk --release
 flutter build web --release --base-href /rack_finder/
 ```
 
+The APK is signed with the debug key, like every release here, so it installs
+over an older one.
+
+For Google Play, run `tool/make_upload_key.sh` once, then
+`flutter build appbundle --release`. Listing text and images are in
+[store](store/listing.md).
+
 The web build needs `web/sqlite3.wasm`. It was created with
 `dart run sqflite_common_ffi_web:setup`.
+
+## Privacy
+
+See the [privacy policy](docs/privacy-policy.md).
